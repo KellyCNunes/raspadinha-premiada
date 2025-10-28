@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raspadinha Premiada 🎯</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+    margin: 0;
+  }
+
+  h1 {
+    color: white;
+    text-shadow: 2px 2px 5px #333;
+    margin-bottom: 10px;
+  }
+
+  p {
+    color: #fff;
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+  }
+
+  #scratchCard {
+    position: relative;
+    width: 300px;
+    height: 200px;
+    background: #fff;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+
+  #prize {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    font-size: 2rem;
+    color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    background: #fff url('https://cdn.pixabay.com/photo/2016/03/31/20/50/confetti-1292747_960_720.png') center/cover;
+  }
+
+  #canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    cursor: crosshair;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    background: #ff7eb9;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  button:hover {
+    background: #ff5f8d;
+  }
+
+  .disabled {
+    background: #ccc !important;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+
+  <h1>🎉 Raspadinha Premiada 🎉</h1>
+  <p>Raspe e descubra quantos pontos bônus você ganhou!</p>
+
+  <div id="scratchCard">
+    <div id="prize"></div>
+    <canvas id="canvas" width="300" height="200"></canvas>
+  </div>
+
+  <button id="resetBtn">Tentar novamente</button>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const prizeDiv = document.getElementById('prize');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const prizes = [0.5, 1.0, 1.5, 2.0, 2.5];
+  let prizeValue;
+
+  function drawCover() {
+    ctx.fillStyle = '#999';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'destination-out';
+  }
+
+  function setPrize() {
+    if (localStorage.getItem('prizeRevealed')) {
+      prizeValue = localStorage.getItem('prizeValue');
+      prizeDiv.textContent = `+${prizeValue} pts 🎯`;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      resetBtn.classList.add('disabled');
+      resetBtn.disabled = true;
+    } else {
+      prizeValue = prizes[Math.floor(Math.random() * prizes.length)];
+      prizeDiv.textContent = `+${prizeValue} pts 🎯`;
+      drawCover();
+    }
+  }
+
+  let isDrawing = false;
+
+  canvas.addEventListener('mousedown', () => isDrawing = true);
+  canvas.addEventListener('mouseup', () => isDrawing = false);
+  canvas.addEventListener('mousemove', scratch);
+
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    isDrawing = true;
+  });
+
+  canvas.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    isDrawing = false;
+    checkScratch();
+  });
+
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.touches[0].clientX - rect.left;
+    const y = e.touches[0].clientY - rect.top;
+    scratchPosition(x, y);
+  });
+
+  function scratch(e) {
+    if (!isDrawing) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    scratchPosition(x, y);
+    checkScratch();
+  }
+
+  function scratchPosition(x, y) {
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function checkScratch() {
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let clearPixels = 0;
+    for (let i = 0; i < imageData.data.length; i += 4) {
+      if (imageData.data[i + 3] === 0) clearPixels++;
+    }
+    if (clearPixels > imageData.data.length / 3) {
+      revealPrize();
+    }
+  }
+
+  function revealPrize() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    localStorage.setItem('prizeRevealed', 'true');
+    localStorage.setItem('prizeValue', prizeValue);
+    resetBtn.classList.add('disabled');
+    resetBtn.disabled = true;
+  }
+
+  resetBtn.addEventListener('click', () => {
+    if (!localStorage.getItem('prizeRevealed')) return;
+    alert('Você já usou sua raspadinha! 😉');
+  });
+
+  setPrize();
+</script>
+
+</body>
+</html>
